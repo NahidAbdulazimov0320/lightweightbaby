@@ -1,8 +1,24 @@
 # LightweightBaby
 
-This repository is the main version of the app. Make all app changes here.
+One app, two hosted versions. Every app change goes to **both** in the same turn, so they never drift apart:
 
-- Edit `app/` (the app) or `src/` (offline store, sync, service worker). Never edit `docs/` by hand.
-- After every change run `python3 src/build.py`, test, then commit `docs/` too and push to `main`. GitHub Pages serves `docs/`.
-- The repository is public: never commit workout data, backups, emails or passwords.
+1. **GitHub version**: GitHub Pages serves `docs/`, built from `app/` + `src/`.
+2. **Claude version**: the owner's private Claude artifact titled "LightweightBaby" serves the files in `app/` as they are.
+
+## Making a change
+
+- Edit `app/` (the app, shared by both) or `src/` (offline store, sync, service worker: GitHub version only). Never edit `docs/` by hand, and never edit the artifact directly.
+- Run `python3 src/build.py`, then test both versions.
+- Commit `app/` and `docs/` together and push to `main`.
+- Update the artifact with the changed files from `app/` (find it by title with `list_artifacts`; pass its live version as `base_version`; keep it private).
+- Check both: the artifact's `list_files` hashes match `sha256sum` of `app/`, and the hosted site's files match `docs/`. If only one could be updated, say so.
+
+## Differences on purpose
+
+- Only the Claude version has the Ask chat. Only the GitHub version has sign-in, offline use and restore.
+- Each version keeps its own log. Workouts entered in one do not appear in the other.
+
+## Rules
+
+- The repository is public: never commit workout data, backups, emails, passwords or the artifact's link.
 - Tests in `test/` use the Firebase emulators, never the real database.
