@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>LightweightBaby</title>
+<meta name="claude:search" content="A personal gym log and body tracker for the phone. The person builds workouts, groups exercises, logs sets with weight, reps and RIR, runs a rest timer, and records cardio, sleep times, body weight and water. It shows weekly stats, strength, muscle, weight, and sleep charts on rounded, softly shadowed cards with a 3D balloon-dumbbell logo, a red workout banner, big numbers and a floating menu bar, in light and dark. An Ask Claude chat answers questions about the log and makes changes to workouts on request. Also known as a workout tracker, lifting log or training diary.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="LightweightBaby">
+<link rel="preload" href="app.js" as="script"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>/* the font loads beside the page, so it never holds up the start */{const l=document.createElement('link');l.rel='stylesheet';l.media='print';l.onload=()=>l.media='all';l.href='https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap';document.head.append(l)}</script>
+<link rel="icon" href="logo/icon-180.png"><link rel="apple-touch-icon" href="logo/icon-180.png">
+<script>try{const v=localStorage.getItem('barline-look');if(/^(light|dark)$/.test(v))document.documentElement.dataset.look=v}catch{}</script>
+<link rel="stylesheet" href="app.css"></head><body>
+<main id="app"><p class="load">Opening your training log…</p></main>
+<div id="rest" hidden></div>
+<nav id="tabs"></nav>
+<div id="shade" hidden><section id="sheet" role="dialog" aria-modal="true" tabindex="-1"></section></div>
+<div id="toast" role="status"></div>
+<script src="app.js"></script></body></html>
