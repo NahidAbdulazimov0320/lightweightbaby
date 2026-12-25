@@ -6,8 +6,6 @@ s=(A/'app.js').read_text()
 def sub(a,b,n=1):
     global s
     assert s.count(a)==n,(s.count(a),a[:80]);s=s.replace(a,b)
-# no chat here: it needs a Claude account
-i=s.index('<button data-a="ask" class="askb"');j=s.index('</button>',i)+9;s=s[:i]+s[j:]
 sub("""$('#app').innerHTML='<p class="load">Sign in to Claude in this browser to see your log.</p>';return}""","LWB.login($('#app'));return}")
 sub("Still connecting. If this stays, check that you’re online and signed in to Claude.","Getting your log. This first time needs internet.")
 sub("Open this page from your Claude account to see your log.","The app did not load fully. Open it again.")

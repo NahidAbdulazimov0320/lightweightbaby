@@ -15,7 +15,7 @@ One app, two hosted versions. Every app change goes to **both** in the same turn
 
 ## Differences on purpose
 
-- Only the Claude version has the Ask chat. Only the GitHub version has sign-in, offline use and restore.
+- Only the GitHub version has sign-in, offline use and restore.
 - Each version keeps its own log. Workouts entered in one do not appear in the other.
 
 ## Rules
