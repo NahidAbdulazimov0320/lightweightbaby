@@ -175,6 +175,10 @@ nav{padding-inline:20px}nav button{min-height:42px;font-size:10.5px}nav svg{widt
 
 /* dragging a group */
 .pgs button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.pgs.sorting button{transition:transform .15s}.pgs.sorting .held{transition:none;position:relative;z-index:2;box-shadow:0 8px 20px light-dark(#30101455,#000b)}
+
+/* group names */
+.pgs button>span{display:block;max-width:40vw;margin:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.join{position:relative}.gh{display:flex;align-items:center;gap:6px;max-width:38%;min-height:34px;padding:0 4px;background:none;border:0;box-shadow:none;color:var(--ink);font-size:14px;font-weight:700}.join .gh{position:absolute;left:0;top:50%;height:30px;min-height:0;margin:0;transform:translateY(-50%);background:none!important;color:var(--ink)!important;font-weight:700}.gh0 .gh{max-width:100%}.gh span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gh svg{flex:none;width:15px;height:15px;fill:none;stroke:var(--dim);stroke-width:2;stroke-linejoin:round}
 @font-face{font-family:Manrope;src:url(manrope.woff2) format('woff2');font-weight:200 800;font-display:swap}
 .sync:empty{display:none}.sync{color:var(--dim);font-size:13px;margin:0}.sync.top{margin:12px 2px 0}.sync[data-s=wait]:before,.sync[data-s=in]:before{content:'';display:inline-block;width:7px;height:7px;border-radius:9px;background:#d99a1c;margin-right:7px;vertical-align:1px}
 .login{max-width:360px;margin:9vh auto 0;display:grid;gap:14px}.login img{width:84px;height:84px;border-radius:22px;box-shadow:var(--sh)}.login p{margin:0}.login .err{color:var(--red);min-height:22px}
