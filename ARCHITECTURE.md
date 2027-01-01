@@ -95,6 +95,7 @@ State is one object, `state` (`v` is the current screen). `render()` rebuilds `#
 
 - `V`: screens `today`, `train`, `lib`, `build` (edit a routine), `session`, `progress`, `more`
 - `P`: Progress tabs `stats`, `strength`, `muscle`, `body`, `sleep`, and `cal`, which is the calendar
+  - `muscle` counts sets over a chosen range (`RANGES`, `span()`, `musIn()`); the choice is kept in `localStorage` (`lwb-range`)
 - `SH`: bottom sheets, opened with `open(name, ...args)`
 - `A`: actions. One click listener runs `A[b.dataset.a](b)` for any `[data-a]` element
 
