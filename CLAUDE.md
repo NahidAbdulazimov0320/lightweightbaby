@@ -5,6 +5,8 @@ One app, two hosted versions. Every app change goes to **both** in the same turn
 1. **GitHub version**: GitHub Pages serves `docs/`, built from `app/` + `src/`.
 2. **Claude version**: the owner's private Claude artifact titled "LightweightBaby" serves the files in `app/` as they are.
 
+Read `ARCHITECTURE.md` before changing code: it explains the data, screens, sync, build and known issues. Update it when a change makes it wrong.
+
 ## Making a change
 
 - Edit `app/` (the app, shared by both) or `src/` (offline store, sync, service worker: GitHub version only). Never edit `docs/` by hand, and never edit the artifact directly.
