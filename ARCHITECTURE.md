@@ -59,7 +59,8 @@ Exercise       { x:exerciseId, n:name, t:'w'|'i'|'c', g:groupId|null, lr (right/
 Set            { k:'normal'|'warm'|'drop'|'board', d:done, w, r, rir, f (failure),
                  w2, r2, rir2, f2, side (left / other side), sec, km, hr, note,
                  sg (suggested values, not confirmed yet) }
-days/<date>    { date, kg, water:[{id, ml, t}], sleep:{bed, asleep, wake, up, q:1-5} }
+days/<date>    { date, kg, water:[{id, ml, t}], sleep:{bed, asleep, wake, up, q:1-5},
+                 hs (the sleep times as they came from Health) }
 kv/settings    { unit, bwUnit, rest, restOn, restWarm, restDrop, restSnd, restOut,
                  restX:{exerciseId:sec}, water (goal, ml), goalKg, look, allOpen }
 kv/routines    { list:[{id, name, type, gn, ex:[Exercise with sets {k}]}] }   "My workouts"
@@ -129,6 +130,23 @@ Completing a set: `okSet` (keyboard closed or Enter) or "Same as last time" call
 **Rest timer**: lengths come from `restFor` (own time per exercise, warm-up, between drops). The end time is in `localStorage`, so it survives a reload. The sound code is shaped by iPhone limits (audio must be loaded during a tap, a locked page is paused); read its comments before changing it.
 
 **Gestures**: swipe a set left to delete, hold and drag sets, exercises and groups, swipe Today to change week. `swEnd` blocks the click that follows a gesture.
+
+## iPhone Health
+
+A web page can't read Health, so a Shortcut on the phone does and hands over text, one line per sample:
+
+```
+weight|2027-01-01T08:12:00+04:00|80,4|kg
+sleep|<start>|<end>|Core
+```
+
+It arrives by clipboard (More, Import from Health), by hand in the `health` sheet, or in a link `#health=<encoded text>`, which is imported as soon as the log is loaded. Links open in Safari, not in the home-screen app; both use the same account, so the data syncs.
+
+- `hkRead` parses, `hkSave` writes. Only empty days are filled, so what was typed by hand stays.
+- Weight: the first weigh-in of the day. Sleep: the longest stretch ending that day; gaps under two hours are joined.
+- A night that came from Health may grow (the import ran before the person got up) unless it was changed by hand, which `hs` tells.
+- The oldest night in the text is skipped when there are several, because the Shortcut's date range may cut it in half.
+- A link is opened without asking, so it reaches back 31 days at most and only fills empty days.
 
 ## Sync (GitHub version)
 
