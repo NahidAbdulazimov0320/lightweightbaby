@@ -22,6 +22,8 @@ What follows from that:
 | `app/app.css` | All styles. Later blocks override earlier ones |
 | `app/index.html` | Page for the Claude version |
 | `app/exercises.json` | Built-in library, 1147 exercises |
+| `app/body.js` | The 3D body on Progress, Muscles: a small WebGL viewer of its own, loaded when the tab is first opened |
+| `app/body.v1.bin` | Its model. `src/body/make.mjs` makes it and describes the format. Not our own work: see Credits in `README.md` |
 | `src/store.js` | GitHub version only: IndexedDB, sign-in, Firestore sync, merging, restore, service worker registration |
 | `src/sw.js` | Service worker template; the build fills in the version and file list |
 | `src/build.py` | Makes `docs/`. The GitHub version's `index.html` and its extra CSS live inside this script |
@@ -96,6 +98,7 @@ State is one object, `state` (`v` is the current screen). `render()` rebuilds `#
 - `V`: screens `today`, `train`, `lib`, `build` (edit a routine), `session`, `progress`, `more`
 - `P`: Progress tabs `stats`, `strength`, `muscle`, `body`, `sleep`, and `cal`, which is the calendar
   - `muscle` counts sets between two days (`span()`, `musIn()`): this week until `state.ra`/`state.rb` are chosen; an end before the start means that single day
+  - above the list, `figUp()` gives the same counts to the 3D body (`Body.show`): the more sets, the redder. `state.mp` is the tapped muscle, `figTxt()` its name and sets
 - `SH`: bottom sheets, opened with `open(name, ...args)`
 - `A`: actions. One click listener runs `A[b.dataset.a](b)` for any `[data-a]` element
 
@@ -131,6 +134,14 @@ Completing a set: `okSet` (keyboard closed or Enter) or "Same as last time" call
 **Rest timer**: lengths come from `restFor` (own time per exercise, warm-up, between drops). The end time is in `localStorage`, so it survives a reload. The sound code is shaped by iPhone limits (audio must be loaded during a tap, a locked page is paused); read its comments before changing it.
 
 **Gestures**: swipe a set left to delete, hold and drag sets, exercises and groups, swipe Today to change week. `swEnd` blocks the click that follows a gesture.
+
+## 3D body
+
+`render()` replaces the page's HTML, so `body.js` keeps one canvas for good and `figUp()` (at the end of `render()` and when a date changes) puts it back into `#fig`. Front and back are the same figure drawn twice, each half drawn as a mirror image of the other. It draws only when something changed. A tap is looked up by drawing the spot again with part numbers for colours (`hit`).
+
+- Muscle names and their groups are in the model's header. Groups must be spelled like `MUS`; sets of a group that is not on the body show up only in the list.
+- Phones sometimes take the graphics memory away in the background; `again()` then builds a new canvas.
+- `body.v1.bin` has its version in the name because the service worker takes such files from the old cache on an update, instead of downloading them again. **A changed model needs a new name** in `body.js`, `build.py` and the artifact.
 
 ## iPhone Health
 

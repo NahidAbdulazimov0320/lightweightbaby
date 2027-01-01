@@ -190,6 +190,11 @@ nav{padding-inline:20px}nav button{min-height:42px;font-size:10.5px}nav svg{widt
 .grid4.st2{grid-template-columns:1fr 1fr}
 /* days for the muscle list */
 .rdt{margin:10px 0 12px}.rdt input{min-width:0;-webkit-appearance:none;appearance:none;text-align:left}
+/* the 3D body */
+.figc{padding:14px 0 0;overflow:hidden;margin-bottom:12px}#fign{text-align:center;min-height:44px}#fign>*{display:block}#fign b{font-size:17px;line-height:1.35}
+#fig{position:relative;height:50vh;height:clamp(300px,50svh,560px);max-height:calc((100vw - 48px)*1.28);margin-top:6px}#fig canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#fig .figr{position:absolute;top:0;right:10px;width:42px;height:42px;min-height:0;padding:0;border-radius:50%;background:var(--soft);color:var(--ink);display:grid;place-items:center}#fig .figr[hidden]{display:none}.figr svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.figx{height:100%;display:grid;place-content:center;justify-items:center;gap:10px}.cred{margin-top:14px;font-size:11px!important}.cred a{color:inherit}
 @font-face{font-family:Manrope;src:url(manrope.woff2) format('woff2');font-weight:200 800;font-display:swap}
 .sync:empty{display:none}.sync{color:var(--dim);font-size:13px;margin:0}.sync.top{margin:12px 2px 0}.sync[data-s=wait]:before,.sync[data-s=in]:before{content:'';display:inline-block;width:7px;height:7px;border-radius:9px;background:#d99a1c;margin-right:7px;vertical-align:1px}
 .login{max-width:360px;margin:9vh auto 0;display:grid;gap:14px}.login img{width:84px;height:84px;border-radius:22px;box-shadow:var(--sh)}.login p{margin:0}.login .err{color:var(--red);min-height:22px}
