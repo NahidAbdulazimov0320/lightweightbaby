@@ -188,5 +188,5 @@ nav{padding-inline:20px}nav button{min-height:42px;font-size:10.5px}nav svg{widt
 .item .ud{flex:none;font-variant-numeric:tabular-nums}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* workout stats: two numbers side by side */
 .grid4.st2{grid-template-columns:1fr 1fr}
-/* range for the muscle list */
-.seg.rng{margin-top:10px;gap:5px}.seg.rng button{flex:1 0 auto;padding-inline:8px;min-height:38px;font-size:13px}.rdt{margin:10px 0 12px}.rdt input{min-width:0;-webkit-appearance:none;appearance:none;text-align:left}.rall{margin:14px 0 12px;text-align:center}
+/* days for the muscle list */
+.rdt{margin:10px 0 12px}.rdt input{min-width:0;-webkit-appearance:none;appearance:none;text-align:left}
