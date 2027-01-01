@@ -113,7 +113,7 @@ Useful helpers: `all()` sessions newest first, `cur()` open session, `day(d)`, `
 
 ## Training rules
 
-- `work(q)`: done and not a warm-up. Used for set counts and volume.
+- `work(q)`: done and not a warm-up. Used for set counts.
 - `full(q)`: `work` and not a board press. Only these count for records and estimated max.
 - Estimated max `e1`: `w × (1 + r/30)`, or `w` for one rep.
 - `before(x, s, kind)`: the last earlier session with that exercise. `prevOf`: the matching set there, by kind and order. Board sets are compared with the last session that had board sets.
