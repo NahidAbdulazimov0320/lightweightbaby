@@ -1,13 +1,15 @@
 'use strict';
 /* The 3D muscle figure (Progress, Muscles): front and back side by side, plain WebGL, no library.
 
-   Body.show(box, {level, pick, onPick})   draws it into a box
+   Body.show(box, {level, pick, onPick, full})   draws it into a box
      level    {muscle group: above 0 up to 1}: red, the more the deeper. Groups that are not in it stay grey
      pick     name of the muscle shown in blue
      onPick   called with [name, group] of the tapped muscle, or null when none was hit
+     full     the box fills the screen: upright there is one big figure, with Front and Back buttons under it
    Body.hide()                             lets go of most of its memory while other screens are open
 
-   A sideways drag turns it, two fingers zoom, up and down still scrolls the page.
+   A sideways drag turns it, two fingers zoom, up and down still scrolls the page. On the full screen nothing scrolls:
+   there up and down moves along the enlarged body.
 
    body.v2.bin holds the left half and the midline of the body; the other half is the same data drawn as a mirror image.
    src/body/ makes the file from a free model, see "Credits" in README.md. A changed model needs a new file name (v3),
@@ -47,9 +49,11 @@ void main() {
   gl_FragColor = vec4(pow(min(o, 1.), vec3(1. / 2.2)), 1.);
 }`;
 
-let model, loading, cv, back, gl, U, probe, box = null, frame = 0, move = null, lost = 0;
-let opt = { level: {}, pick: null, onPick() {} };
+let model, loading, cv, back, sides, gl, U, probe, box = null, frame = 0, move = null, lost = 0;
+let opt = { level: {}, pick: null, onPick() {}, full: false };
 let yaw = 0, zoom = 1, px = 0, py = 0;             // how it is turned, enlarged and shifted (px from the middle)
+let single = false, tapped = 0;                    // one figure instead of two; the side the last tap was on (0 front, PI back)
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), night = matchMedia('(prefers-color-scheme: dark)');
 const resized = new ResizeObserver(() => ask());
 
@@ -74,19 +78,21 @@ function start() {
   gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0);
   probe = null; touch(cv);
   back = document.createElement('button'); back.type = 'button'; back.className = 'figr'; back.hidden = true; back.setAttribute('aria-label', 'Back to the normal view');
-  back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.6 15a8 8 0 1 0 1.5-8.4L4 10"/></svg>'; back.onclick = home;
+  back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.6 15a8 8 0 1 0 1.5-8.4L4 10"/></svg>'; back.onclick = () => glide(single && Math.cos(yaw) < 0 ? Math.PI : 0, true);
+  sides = document.createElement('div'); sides.className = 'figs'; sides.hidden = true;
+  ['Front', 'Back'].forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => glide(i * Math.PI); sides.append(b); });
   /* phones may take the graphics memory away, mostly while the app is in the background */
   cv.addEventListener('webglcontextlost', e => { const c = cv; e.preventDefault(); setTimeout(() => { if (c == cv && !document.hidden) again(); }, 300); });
 }
-function again() { if (!box || lost++ > 5) return; cv?.remove(); back?.remove(); cv = null; show(box, {}).catch(() => {}); }
+function again() { if (!box || lost++ > 5) return; for (const e of [cv, back, sides]) e?.remove(); cv = null; show(box, {}).catch(() => {}); }
 
 /* ---------- drawing ---------- */
 const ask = () => { if (box && !frame) frame = requestAnimationFrame(paint); };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), light = c => c.map(x => x ** 2.2);   // light: for the shader, which adds light up
 function both(w, h) {
-  const s = Math.min(h / TALL, w / 2 / WIDE) * zoom * 2;
+  const s = Math.min(h / TALL, w / (single ? 1 : 2) / WIDE) * zoom * 2;
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform2f(U.size, s / w, s / h);
-  for (const k of [-1, 1]) {
+  for (const k of single ? [0] : [-1, 1]) {
     const t = yaw + (k > 0 ? Math.PI : 0);
     gl.uniform2f(U.turn, Math.cos(t), Math.sin(t)); gl.uniform2f(U.at, k * .5 * zoom + 2 * px / w, -2 * py / h);
     gl.uniform1f(U.side, 1); gl.drawElements(gl.TRIANGLES, model.m + model.c, gl.UNSIGNED_SHORT, 0);
@@ -96,6 +102,7 @@ function both(w, h) {
 function paint(now) {
   frame = 0; if (!box || !cv || gl.isContextLost()) return;
   if (move && now && !move(now)) move = null;
+  single = opt.full && innerWidth < innerHeight; box.classList.toggle('one', single);
   const w = box.clientWidth, h = box.clientHeight, r = Math.min(3, devicePixelRatio || 1), W = Math.round(w * r), H = Math.round(h * r); if (!W || !H) return;
   if (cv.width != W || cv.height != H) { cv.width = W; cv.height = H; }
   const look = LOOK[+getComputedStyle(box).color.match(/\d+/)[0] > 128 ? 'dark' : 'light'], c = new Float32Array(400);   // light text means the dark look
@@ -106,7 +113,8 @@ function paint(now) {
   });
   gl.uniform4fv(U.c, c); for (const k of ['pale', 'picked']) gl.uniform3fv(U[k], light(rgb(look[k])));
   gl.uniform1f(U.lift, look.lift); gl.uniform1f(U.ids, 0); gl.viewport(0, 0, W, H); both(w, h);
-  back.hidden = zoom == 1 && Math.abs(Math.sin(yaw / 2)) < .01;
+  back.hidden = zoom == 1 && Math.abs(Math.sin(single ? yaw : yaw / 2)) < .01;
+  sides.hidden = !single; [...sides.children].forEach((b, i) => { const on = (Math.cos(yaw) < 0) == i; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   if (move) ask();
 }
 
@@ -145,19 +153,18 @@ function touch(c) {
     if (fingers.size == 2) {                     // zoom around the point between the fingers
       const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x = (a[0] + b[0] - w) / 2, y = (a[1] + b[1] - h) / 2;
       pinch ||= { d, zoom, x: (x - px) / zoom, y: (y - py) / zoom };
-      zoom = Math.max(1, Math.min(6, pinch.zoom * d / pinch.d)); const mx = (zoom - 1) * w / 2, my = (zoom - 1) * h / 2;
-      px = Math.max(-mx, Math.min(mx, x - pinch.x * zoom)); py = Math.max(-my, Math.min(my, y - pinch.y * zoom)); return ask();
+      zoom = clamp(pinch.zoom * d / pinch.d, 1, 6); shift(x - pinch.x * zoom, y - pinch.y * zoom); return ask();
     }
     if (fingers.size > 2) return;
     const dx = e.offsetX - from[0], dy = e.offsetY - from[1];
-    if (!turned) { if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(dy)) { if (Math.hypot(dx, dy) > 12) from[2] = -1e9; return; } turned = true; last = null; }
-    if (last) { const step = (e.offsetX - last[0]) * .011, dt = e.timeStamp - last[1]; yaw += step; if (dt > 0) speed = speed * .6 + .4 * step / dt; }
-    last = [e.offsetX, e.timeStamp]; ask();
+    if (!turned) { if (opt.full ? Math.hypot(dx, zoom > 1 ? dy : 0) < 7 : Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(dy)) { if (Math.hypot(dx, dy) > 12) from[2] = -1e9; return; } turned = true; last = null; }
+    if (last) { const step = (e.offsetX - last[0]) * .011, dt = e.timeStamp - last[1]; yaw += step; if (dt > 0) speed = speed * .6 + .4 * step / dt; if (opt.full) shift(px, py + e.offsetY - last[2]); }
+    last = [e.offsetX, e.timeStamp, e.offsetY]; ask();
   });
   c.addEventListener('pointerup', e => {
     if (!ends(e)) return;
     if (fingers.size) { last = null; speed = 0; return; }
-    if (!turned) { if (e.timeStamp - from[2] < 700) opt.onPick(hit(e.offsetX, e.offsetY)); return; }
+    if (!turned) { if (e.timeStamp - from[2] < 700) { tapped = !single && e.offsetX > c.clientWidth / 2 + px ? Math.PI : 0; opt.onPick(hit(e.offsetX, e.offsetY)); } return; }
     if (last && e.timeStamp - last[1] < 60 && Math.abs(speed) > .0004 && !calm.matches) {   // let go while moving: it turns on and slows down
       let t = performance.now(), v = Math.max(-.012, Math.min(.012, speed)); move = now => { const dt = Math.max(0, Math.min(40, now - t)); t = now; yaw += v * dt; v *= Math.exp(-dt / 170); return Math.abs(v) > .0002; }; ask();
     }
@@ -167,17 +174,21 @@ function touch(c) {
   c.addEventListener('touchstart', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
   c.addEventListener('touchmove', e => { if ((e.touches.length > 1 || turned) && e.cancelable) e.preventDefault(); }, { passive: false });
 }
-function home() {
-  const y = Math.atan2(Math.sin(yaw), Math.cos(yaw)), z = zoom, x0 = px, y0 = py, t0 = performance.now();
-  move = now => { const k = calm.matches ? 1 : Math.max(0, Math.min(1, (now - t0) / 280)), r = (1 - k) ** 3; yaw = y * r; zoom = 1 + (z - 1) * r; px = x0 * r; py = y0 * r; return k < 1; }; ask();
+/* never further than the edges of the enlarged picture */
+function shift(x, y) { const mx = (zoom - 1) * cv.clientWidth / 2, my = (zoom - 1) * cv.clientHeight / 2; px = clamp(x, -mx, mx); py = clamp(y, -my, my); }
+/* turns smoothly to a side, the short way round; out: also back to the normal size */
+function glide(to, out) {
+  const y = Math.atan2(Math.sin(yaw - to), Math.cos(yaw - to)), z = zoom, x0 = px, y0 = py, t0 = performance.now();
+  move = now => { const k = calm.matches ? 1 : clamp((now - t0) / (out ? 280 : 480), 0, 1), r = (1 - k) ** 3; yaw = to + y * r; if (out) { zoom = 1 + (z - 1) * r; px = x0 * r; py = y0 * r; } return k < 1; }; ask();
 }
 
 /* ---------- used by app.js ---------- */
 async function show(el, o) {
-  opt = { ...opt, ...o }; box = el;
+  const was = opt.full; opt = { ...opt, ...o }; box = el;
+  if (opt.full != was) { move = null; zoom = 1; px = py = 0; yaw = opt.full ? yaw + (opt.pick ? tapped : 0) : 0; }   // the big figure starts with the side of the tapped muscle
   if (!model) { await load(); if (box != el) return; }
   if (!cv || gl.isContextLost()) start();
-  if (cv.parentNode != el) { el.replaceChildren(cv, back); resized.disconnect(); resized.observe(el); }
+  if (cv.parentNode != el) { el.replaceChildren(cv, back, sides); resized.disconnect(); resized.observe(el); }
   paint();
 }
 function hide() {

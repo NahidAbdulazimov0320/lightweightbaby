@@ -140,6 +140,7 @@ Completing a set: `okSet` (keyboard closed or Enter) or "Same as last time" call
 
 `render()` replaces the page's HTML, so `body.js` keeps one canvas for good and `figUp()` (at the end of `render()` and when a date changes) puts it back into `#fig`. Front and back are the same figure drawn twice, each half drawn as a mirror image of the other. It draws only when something changed. A tap is looked up by drawing the spot again with part numbers for colours (`hit`).
 
+- Full screen (`A.figFull`, `state.full`) only puts the class `fs` on the card: it then covers the menu, but not the running workout's bar and the rest timer. Upright there is one big figure with Front and Back buttons, sideways and on a computer there are two. Leaving the Muscles tab ends it.
 - Muscle names and their groups are in the model's header, from the table `NAMES` in `src/body/make.mjs`. A name must be true for every muscle it covers: the script prints that list. Groups must be spelled like `MUS`; sets of a group that is not on the body show up only in the list.
 - Phones sometimes take the graphics memory away in the background; `again()` then builds a new canvas.
 - `body.v2.bin` has its version in the name because the service worker takes such files from the old cache on an update, instead of downloading them again. **A changed model needs a new name** in `body.js`, `build.py` and the artifact.
