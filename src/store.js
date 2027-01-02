@@ -95,7 +95,7 @@ async function token() {
 /* ---------- exchange with Firestore ---------- */
 const root = () => `projects/${C.projectId}/databases/(default)/documents`, api = m => `https://firestore.googleapis.com/v1/${root()}${m}`;
 const did = p => p.replace('/', '~'), pid = n => n.split('/').pop().replace('~', '/');
-let busy = false, again = false, err = null, timer, backoff = 0;
+let busy = false, again = false, err = null, timer, backoff = 0, fresh = false;   // fresh: this page has the newest log
 /* look back a little for writes that landed out of order; once that has been checked, ask only for newer ones, so an idle app costs one read */
 const BACK = C.overlap || 120000; let movedAt = 0, settled = null;
 async function pull() {
@@ -137,7 +137,7 @@ async function sync() {
   if (busy) { again = true; return }
   if (navigator.onLine === false) { err = 'offline'; return label() }
   busy = true;
-  try { let ok = false; for (let i = 0; i < 6 && !ok; i++) { await pull(); ok = await push() } if (!ok) throw Error('conflict'); err = null; backoff = 0 }
+  try { let ok = false; for (let i = 0; i < 6 && !ok; i++) { await pull(); ok = await push() } if (!ok) throw Error('conflict'); err = null; backoff = 0; fresh = true }
   catch (e) { err = e.message == 'busy' ? null : e.status ? 'server' : 'offline'; if (e.status) console.warn('sync', e.status, e.message); backoff = Math.min((backoff || 4000) * 2, 60000); clearTimeout(timer); timer = setTimeout(sync, backoff) }
   busy = false; label(); if (again) { again = false; soon() }
 }
@@ -168,16 +168,18 @@ function login(el) {
     catch (x) { b.disabled = false; b.textContent = 'Sign in'; e.textContent = !C.apiKey ? 'The app isn’t connected to its database yet.' : WHY[x.message?.split(' ')[0]] || (/TOO_MANY/.test(x.message) ? 'Too many tries. Wait a few minutes.' : x.status ? 'Sign-in didn’t work. Try again.' : 'You need internet to sign in.') } };
 }
 async function signOut() { const n = waiting(); if (!confirm(n ? `${n} changes are not synced yet and would be lost. Sign out anyway?` : 'Sign out on this device? Your log stays in your account.')) return; auth = null; save(AK, null); await wipe(); chan?.postMessage(1); location.reload() }
+/* exercise numbers never change: the ones here stay, the file only adds what is missing and still free */
+const addNos = (here, file) => { const l = here.list || [], has = new Set(l.flatMap(x => [x.id, x.n])); return { ...here, list: [...l, ...(file.list || []).filter(x => !has.has(x.id) && !has.has(x.n))] } };
 /* a backup file from either version of the app; anything already here and not in the file stays */
 function restore() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { try {
   const d = JSON.parse(await i.files[0].text()); if (!isObj(d.sessions) || !isObj(d.days) || !isObj(d.kv)) throw 0;
   const old = d.kv.archive?.days || {}, all = COLS.flatMap(c => Object.entries(d[c]).filter(([k, v]) => /^[\w.:-]{1,200}$/.test(k) && isObj(v) && !(c == 'days' && same(old[k], v))).map(([k, v]) => [c + '/' + k, v]));
   if (!confirm(`Restore ${Object.keys(d.sessions).length} workouts and ${Object.keys(d.days).length} days from this file? Where both have the same entry, the file wins.`)) return;
-  await settle(); const put = all.map(([p, v]) => { const o = M.get(p) || { b: null, ut: null }; const n = { ...o, v }; n.d = !same(v, o.b); return [p, n] });
+  await settle(); const put = all.map(([p, v]) => { const o = M.get(p) || { b: null, ut: null }; if (p == 'kv/numbers' && o.v) v = addNos(o.v, v); const n = { ...o, v }; n.d = !same(v, o.b); return [p, n] });
   await tx(s => { for (const [p, n] of put) s.put(n, p) }); for (const [p, n] of put) M.set(p, n); COLS.forEach(emit); chan?.postMessage(1); label(); soon(); LWB.toast?.('Your log is restored');
 } catch { alert('That file isn’t a LightweightBaby backup.') } }; i.click() }
 
-window.LWB = { login, signOut, restore, sync, status, label, merge, get email() { return auth?.email }, get needIn() { return needIn } };
+window.LWB = { login, signOut, restore, sync, status, label, merge, get email() { return auth?.email }, get needIn() { return needIn }, get fresh() { return fresh } };
 addEventListener('online', () => { backoff = 0; sync() }); addEventListener('offline', () => { err = 'offline'; label() });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync() });
 setInterval(() => { if (!document.hidden && !err) sync() }, 30000);

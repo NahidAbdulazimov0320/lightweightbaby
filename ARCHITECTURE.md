@@ -67,6 +67,7 @@ kv/settings    { unit, bwUnit, rest, restOn, restWarm, restDrop, restSnd, restOu
                  restX:{exerciseId:sec}, water (goal, ml), goalKg, look, allOpen }
 kv/routines    { list:[{id, name, type, gn, ex:[Exercise with sets {k}]}] }   "My workouts"
 kv/exercises   { list:[{id, n, c, m, t, e, custom}] }                         made or renamed by the user
+kv/numbers     { list:[{id:exerciseId, n, t}] }                               each exercise's own number, t is when it was given
 kv/archive     { days:{...} }                                                 older days, read only
 ```
 
@@ -127,7 +128,12 @@ Useful helpers: `all()` sessions newest first, `cur()` open session, `day(d)`, `
 - **Groups**: neighbours with the same `g`. Each group is its own page of the workout (`pages`), labelled 1A, 1B… Its name is its main muscle unless set in `gn`. Renaming one during a workout also renames it in the routine.
 - **Drop sets** belong to the set above: same number, move together.
 - **Board press** is offered only for barbell bench (`isBench`).
-- **Renaming an exercise** (`renameEx`) changes it in every session and routine but keeps its id, muscle and type.
+- **Renaming an exercise** (`renameEx`) changes it in every session and routine but keeps its id, number, muscle and type. Everything that belongs to an exercise hangs on its id (`x`), never on its name. It can be renamed from its page (`SH.info`) and from its menu in a workout or a saved workout.
+- **Exercise numbers** (#1, #2…, `no(id)` after a name, `noT(id)` as plain text) tell exercises apart, so two of them may have the same name. Show one wherever exercises are listed. A number is given once by `giveNo`, never changed and never used again:
+  - `put` gives one to every exercise this device adds to a workout, a saved workout or the own list.
+  - `numUp` does the rest: the first time, oldest exercise first, and for what devices with an older version bring in. It waits until the newest log is here (`LWB.fresh`, the first finished sync), or an old copy would hand out numbers that are already taken, and for a second without a tap, because it draws the screen again.
+  - If two devices gave out the same number while offline, the earlier one keeps it and the other gets the next free one.
+  - Restoring a backup adds numbers but changes none that are already here (`addNos` in `store.js`).
 - Finishing a workout turns typed sets into done ones and removes empty sets and exercises.
 
 Completing a set: `okSet` (keyboard closed or Enter) or "Same as last time" calls `A.tick`, which fills gaps from last time, reports a new best, marks the exercise as current and starts the rest timer. RIR has its own small picker (`#rp`) instead of a keyboard.
@@ -204,7 +210,7 @@ window.claude={use:async n=>n=='db'?db:{save:async o=>console.log(o)}}}
 
 ### Tests
 
-`t1.js` covers two devices, offline use, conflicts and updates; `t2.js` covers merging, big logs, expired sign-in and two tabs. They need things that are not in the repository: Playwright, the Firebase emulators (auth on 9099, Firestore on 8085, with `src/firestore.rules`) and a `SEED` folder of files named `<collection>__<id>.json` that includes at least one routine with a few sets. `SEED` and `OUT` must end with `/`.
+`t1.js` covers two devices, offline use, conflicts, exercise numbers and updates; `t2.js` covers merging, big logs, expired sign-in and two tabs. They need things that are not in the repository: Playwright, the Firebase emulators (auth on 9099, Firestore on 8085, with `src/firestore.rules`) and a `SEED` folder of files named `<collection>__<id>.json` that includes at least one routine with a few sets. `SEED` and `OUT` must end with `/`.
 
 ### Before finishing a change
 
