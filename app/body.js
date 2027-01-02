@@ -9,38 +9,37 @@
 
    A sideways drag turns it, two fingers zoom, up and down still scrolls the page.
 
-   body.v1.bin holds the left half and the midline of the body; the other half is the same data drawn as a mirror image.
-   src/body/ makes the file from a free model, see "Credits" in README.md. A changed model needs a new file name (v2),
+   body.v2.bin holds the left half and the midline of the body; the other half is the same data drawn as a mirror image.
+   src/body/ makes the file from a free model, see "Credits" in README.md. A changed model needs a new file name (v3),
    because phones keep the old file when the app updates. */
 {
-const FILE = 'body.v1.bin';
+const FILE = 'body.v2.bin';
 const TALL = 1.78, WIDE = .7;   // metres one figure needs, in any direction it is turned
 const LOOK = {
-  light: { base: '#b3a8a6', pale: '#e9e2dd', few: '#ea8f8a', many: '#b8101f', picked: '#2f6fd8', lift: .3 },
-  dark:  { base: '#6c6469', pale: '#b9b1b2', few: '#a8474c', many: '#ff4652', picked: '#5b9bff', lift: .16 }
+  light: { base: '#b3a8a6', pale: '#e9e2dd', few: '#f4b9b1', many: '#b00c1b', picked: '#2f6fd8', lift: .3 },
+  dark:  { base: '#6c6469', pale: '#b9b1b2', few: '#8c5356', many: '#ff3a47', picked: '#5b9bff', lift: .16 }
 };
 
 /* per corner: p place (0.1 mm), k part number and how much it is muscle (0 tendon or bone), n direction, a shade */
 const VERTEX = `
 attribute vec3 p, n; attribute vec2 k; attribute float a;
-uniform vec4 c[80]; uniform float side; uniform vec2 turn, at, size;
-varying vec3 vn; varying vec2 vc; varying vec3 vk;
+uniform vec4 c[100]; uniform float side; uniform vec2 turn, at, size;
+varying vec3 vn; varying vec4 vc; varying vec3 vk;
 vec3 spin(vec3 v) { v.x *= side; return vec3(v.x * turn.x + v.z * turn.y, v.y, v.z * turn.x - v.x * turn.y); }
 void main() {
   vec3 q = spin(p / 10000. - vec3(0., .86, 0.));
   float w = 1. - q.z / 6.;                       // seen from 6 m away
   gl_Position = vec4(q.xy * size + at * w, -q.z * .9, w);
-  vn = spin(n); vc = c[int(k.x + .5)].xy; vk = vec3(k.x, k.y, a);
+  vn = spin(n); vc = c[int(k.x + .5)]; vk = vec3(k.x, k.y, a);
 }`;
 const PIXEL = `
 precision highp float;
-uniform vec3 base, pale, few, many, picked; uniform float ids, lift;
-varying vec3 vn; varying vec2 vc; varying vec3 vk;
+uniform vec3 pale, picked; uniform float ids, lift;
+varying vec3 vn; varying vec4 vc; varying vec3 vk;
 void main() {
   if (ids > .5) { gl_FragColor = vec4(floor(vk.x + .5) / 255., 0., 0., 1.); return; }
   vec3 n = normalize(vn); if (n.z < 0.) n = normalize(vec3(n.xy, -n.z * .3));
-  vec3 flesh = mix(vc.x > 0. ? mix(few, many, vc.x) : base, picked, vc.y), tendon = mix(pale, picked, vc.y * .5);
-  vec3 col = mix(tendon, flesh, smoothstep(.15, .85, vk.y));
+  vec3 col = mix(mix(pale, picked, vc.a * .5), vc.rgb, smoothstep(.15, .85, vk.y));
   float shade = mix(.35, 1., vk.z);
   float key = max(dot(n, normalize(vec3(-.45, .55, .75))), 0.), fill = max(dot(n, normalize(vec3(.7, .1, .5))), 0.);
   float shine = pow(max(dot(n, normalize(vec3(-.25, .35, 1.))), 0.), 26.) * .1, rim = pow(1. - max(n.z, 0.), 3.) * .1;
@@ -66,7 +65,7 @@ function start() {
   const prog = gl.createProgram();
   for (const [type, src] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, PIXEL]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s); }
   gl.linkProgram(prog); gl.useProgram(prog);
-  U = Object.fromEntries(['c', 'side', 'turn', 'at', 'size', 'base', 'pale', 'few', 'many', 'picked', 'ids', 'lift'].map(k => [k, gl.getUniformLocation(prog, k)]));
+  U = Object.fromEntries(['c', 'side', 'turn', 'at', 'size', 'pale', 'picked', 'ids', 'lift'].map(k => [k, gl.getUniformLocation(prog, k)]));
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, model.corners, gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, model.faces, gl.STATIC_DRAW);
   for (const [name, count, type, norm, offset] of [['p', 3, gl.SHORT, false, 0], ['k', 2, gl.UNSIGNED_BYTE, false, 6], ['n', 3, gl.BYTE, true, 8], ['a', 1, gl.UNSIGNED_BYTE, true, 11]]) {
@@ -83,7 +82,7 @@ function again() { if (!box || lost++ > 5) return; cv?.remove(); back?.remove();
 
 /* ---------- drawing ---------- */
 const ask = () => { if (box && !frame) frame = requestAnimationFrame(paint); };
-const rgb = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2);
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), light = c => c.map(x => x ** 2.2);   // light: for the shader, which adds light up
 function both(w, h) {
   const s = Math.min(h / TALL, w / 2 / WIDE) * zoom * 2;
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform2f(U.size, s / w, s / h);
@@ -99,9 +98,13 @@ function paint(now) {
   if (move && now && !move(now)) move = null;
   const w = box.clientWidth, h = box.clientHeight, r = Math.min(3, devicePixelRatio || 1), W = Math.round(w * r), H = Math.round(h * r); if (!W || !H) return;
   if (cv.width != W || cv.height != H) { cv.width = W; cv.height = H; }
-  const look = LOOK[+getComputedStyle(box).color.match(/\d+/)[0] > 128 ? 'dark' : 'light'], c = new Float32Array(320);   // light text means the dark look
-  model.parts.forEach(([name, group], i) => { c[i * 4 + 4] = opt.level[group] || 0; c[i * 4 + 5] = +(name == opt.pick); });
-  gl.uniform4fv(U.c, c); for (const k of ['base', 'pale', 'few', 'many', 'picked']) gl.uniform3fv(U[k], rgb(look[k]));
+  const look = LOOK[+getComputedStyle(box).color.match(/\d+/)[0] > 128 ? 'dark' : 'light'], c = new Float32Array(400);   // light text means the dark look
+  const few = rgb(look.few), many = rgb(look.many);
+  [[], ...model.parts].forEach(([name, group], i) => {                                 // grey, a step between few and many, or blue for the tapped one
+    const t = opt.level[group], picked = i && name == opt.pick;
+    c.set([...light(picked ? rgb(look.picked) : t ? few.map((x, j) => x + (many[j] - x) * t) : rgb(look.base)), picked ? 1 : 0], i * 4);
+  });
+  gl.uniform4fv(U.c, c); for (const k of ['pale', 'picked']) gl.uniform3fv(U[k], light(rgb(look[k])));
   gl.uniform1f(U.lift, look.lift); gl.uniform1f(U.ids, 0); gl.viewport(0, 0, W, H); both(w, h);
   back.hidden = zoom == 1 && Math.abs(Math.sin(yaw / 2)) < .01;
   if (move) ask();

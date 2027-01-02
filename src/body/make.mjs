@@ -1,13 +1,16 @@
-/* Makes app/body.v1.bin, the 3D body on Progress, Muscles, from the free model Ecorche (see "Credits" in README.md).
+/* Makes app/body.v2.bin, the 3D body on Progress, Muscles, from the free model Ecorche (see "Credits" in README.md).
    Only needed when the body itself should change: other names, other muscle groups, more detail.
 
      copy this file into an empty folder, then there:
      npm install meshoptimizer playwright
      git clone https://github.com/Charleeh/ecorche
-     node make.mjs ecorche/model/ecorche.glb body.v2.bin
+     node make.mjs ecorche/model/ecorche.glb body.v3.bin
 
-   Give a changed body a new file name (v2, v3...) and change FILE in app/body.js and the name in src/build.py:
+   Give a changed body a new file name (v3, v4...) and change FILE in app/body.js and the name in src/build.py:
    phones keep a file with a version in its name when the app updates.
+
+   At the end it prints which muscles of the source stand behind each name, with the visible cm2 of the left half.
+   Read that list after changing NAMES: a pattern that also matches a neighbour gives that neighbour the wrong name.
 
    Steps: read the model (one mesh per muscle and bone), cut away sheets that hide muscles, find out which triangles can be
    seen from outside, then keep the visible part of the left half and the midline, simplify it and give it names.
@@ -24,7 +27,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const [source, target] = process.argv.slice(2);
 
 /* shown name, muscle group of the app ('' = the app has none), pattern on the name in the source. The first match counts.
-   The groups must be spelled like MUS in app/app.js. */
+   The groups must be spelled like MUS in app/app.js. Small neighbours may share a name only if it is true for all of them. */
 const NAMES = [
   ['Upper chest', 'Chest', /clavicular part of pectoralis/],
   ['Middle chest', 'Chest', /sternocostal part of pectoralis/],
@@ -33,7 +36,10 @@ const NAMES = [
   ['Serratus anterior', '', /serratus anterior/],
   ['Rectus abdominis (six-pack)', 'Abs', /rectus abdominis|linea alba/],
   ['External oblique', 'Abs', /external oblique/],
-  ['Internal oblique', 'Abs', /internal oblique|transversus abdominis/],
+  ['Internal oblique', 'Abs', /internal oblique/],
+  ['Transversus abdominis', 'Abs', /transversus abdominis/],
+  ['Intercostals (between the ribs)', '', /intercostal/],
+  ['Subclavius', '', /subclavius/],
   ['Front deltoid', 'Front delts', /clavicular part of deltoid/],
   ['Side deltoid', 'Side delts', /acromial part of deltoid/],
   ['Rear deltoid', 'Rear delts', /spinal part of deltoid/],
@@ -44,34 +50,44 @@ const NAMES = [
   ['Infraspinatus', 'Upper back', /infraspinatus/],
   ['Teres minor', 'Upper back', /teres minor/],
   ['Supraspinatus', 'Upper back', /supraspinatus/],
+  ['Subscapularis', '', /subscapularis/],
   ['Teres major', 'Lats', /teres major/],
   ['Latissimus dorsi', 'Lats', /latissimus/],
-  ['Lower back (erector spinae)', 'Lower back', /thoracolumbar fascia|iliocostalis (lumb|thor)|longissimus thor|spinalis thor|multifidus (lumb|thor)|quadratus lumborum|serratus posterior inf|^rotatores/],
+  ['Lower back (erector spinae)', 'Lower back', /iliocostalis (lumb|thor)|longissimus thor|^spinalis thor/],
+  ['Deep back muscles', 'Lower back', /multifidus (lumb|thor)|^rotatores|semispinalis thor/],
+  ['Quadratus lumborum', 'Lower back', /quadratus lumborum/],
   ['Biceps, long head', 'Biceps', /long head of biceps brachii/],
   ['Biceps, short head', 'Biceps', /short head of biceps brachii/],
+  ['Coracobrachialis', '', /coracobrachialis/],
   ['Brachialis', 'Biceps', /brachialis/],
-  ['Coracobrachialis', 'Biceps', /coracobrachialis/],
   ['Triceps, long head', 'Triceps', /long head of triceps/],
   ['Triceps, outer head', 'Triceps', /lateral head of triceps/],
   ['Triceps, inner head', 'Triceps', /medial head of triceps/],
   ['Anconeus', 'Triceps', /anconeus/],
   ['Brachioradialis', 'Forearms', /brachioradialis/],
   ['Wrist extensors', 'Forearms', /extensor carpi/],
-  ['Finger extensors', 'Forearms', /extensor (digitorum|digiti minimi|indicis)$|extensor pollicis|abductor pollicis longus/],
+  ['Finger extensors', 'Forearms', /extensor (digitorum|digiti minimi|indicis)$/],
+  ['Long thumb muscles', 'Forearms', /extensor pollicis|abductor pollicis longus/],
   ['Wrist flexors', 'Forearms', /flexor carpi|palmaris longus/],
   ['Finger flexors', 'Forearms', /flexor digitorum (superf|prof)|flexor pollicis longus/],
-  ['Pronator teres', 'Forearms', /pronator|supinator/],
+  ['Pronator teres', 'Forearms', /pronator teres/],
+  ['Pronator quadratus', 'Forearms', /pronator quadratus/],
+  ['Supinator', 'Forearms', /supinator/],
   ['Gluteus maximus', 'Glutes', /gluteus maximus/],
-  ['Gluteus medius', 'Glutes', /gluteus m(ed|in)|piriformis|gemellus|obturator|quadratus femoris/],
+  ['Gluteus medius', 'Glutes', /gluteus medius/],
+  ['Gluteus minimus', 'Glutes', /gluteus minimus/],
+  ['Deep hip rotators', 'Glutes', /piriformis|gemellus|obturator|quadratus femoris/],
   ['Tensor fasciae latae', 'Glutes', /tensor fasciae/],
   ['Iliotibial band', '', /iliotibial/],
   ['Rectus femoris', 'Quads', /rectus femoris/],
-  ['Vastus lateralis (outer thigh)', 'Quads', /vastus lateralis|vastus intermedius/],
+  ['Vastus lateralis (outer thigh)', 'Quads', /vastus lateralis/],
+  ['Vastus intermedius', 'Quads', /vastus intermedius/],
   ['Vastus medialis (teardrop)', 'Quads', /vastus medialis/],
   ['Sartorius', '', /sartorius/],
   ['Hip flexors (iliopsoas)', '', /iliacus|psoas/],
-  ['Adductor longus', 'Adductors', /adductor (longus|brevis|minimus)/],
-  ['Adductor magnus', 'Adductors', /adductor magnus/],
+  ['Adductor longus', 'Adductors', /adductor longus/],
+  ['Adductor brevis', 'Adductors', /adductor brevis/],
+  ['Adductor magnus', 'Adductors', /adductor (magnus|minimus)/],
   ['Gracilis', 'Adductors', /gracilis/],
   ['Pectineus', 'Adductors', /pectineus/],
   ['Biceps femoris', 'Hamstrings', /biceps femoris/],
@@ -79,7 +95,11 @@ const NAMES = [
   ['Semimembranosus', 'Hamstrings', /semimembranosus/],
   ['Calf, inner head', 'Calves', /medial head of gastroc/],
   ['Calf, outer head', 'Calves', /lateral head of gastroc/],
-  ['Soleus', 'Calves', /soleus|plantaris|popliteus|tibialis posterior|flexor (digitorum|hallucis) longus/],
+  ['Soleus', 'Calves', /soleus/],
+  ['Plantaris', 'Calves', /plantaris/],
+  ['Popliteus', '', /popliteus/],
+  ['Tibialis posterior', 'Calves', /tibialis posterior/],
+  ['Toe flexors', 'Calves', /flexor (digitorum|hallucis) longus/],
   ['Achilles tendon', 'Calves', /calcaneal/],
   ['Tibialis anterior (shin)', '', /tibialis anterior/],
   ['Fibularis (outer shin)', '', /fibularis/],
@@ -87,12 +107,12 @@ const NAMES = [
   ['Sternocleidomastoid', 'Neck', /sternocleido/],
   ['Neck extensors', 'Neck', /splenius|semispinalis|cervicis|longissimus cap|rectus cap|obliquus cap/],
   ['Scalenes', 'Neck', /scalenus/],
-  ['Levator scapulae', 'Neck', /levator scapulae|serratus posterior sup/],
+  ['Levator scapulae', 'Neck', /levator scapulae/],
   ['Front of the neck', 'Neck', /hyoid|sternothyroid/],
   ['Jaw muscles', '', /masseter|temporalis|pterygoid/],
   ['Face muscles', '', /frontalis|orbicularis|nasalis|zygomaticus|labii|anguli|mentalis|risorius|procerus|corrugator/],
   ['Foot muscles', '', /foot|hallucis|digitorum brevis/],
-  ['Hand muscles', '', /hand|pollicis|retinaculum/]
+  ['Hand muscles', '', /hand|pollicis/]
 ];
 const clamp = x => Math.max(0, Math.min(1, x));
 const quantile = (list, f) => { list.sort((a, b) => a - b); return list[Math.floor(list.length * f)]; };
@@ -117,7 +137,8 @@ const meshes = gltf.nodes.filter(n => n.mesh != null).map(n => {
 function border(name) {
   const widest = {};
   for (const m of meshes) if (m.side == 'left' && name.test(m.key)) for (let i = 0; i < m.P.length; i += 3) { const y = Math.round(m.P[i + 1] / 50); widest[y] = Math.max(widest[y] ?? 0, m.P[i] / 1e4); }
-  return y => { const k = Math.round(y * 200); let s = 0, n = 0; for (let j = -2; j <= 2; j++) if (widest[k + j] != null) { s += widest[k + j]; n++; } return n ? s / n : -1; };
+  const step = k => { let s = 0, n = 0; for (let j = -2; j <= 2; j++) if (widest[k + j] != null) { s += widest[k + j]; n++; } return n ? s / n : -1; };
+  return y => { const k = Math.floor(y * 200), a = step(k), b = step(k + 1); return a < 0 || b < 0 ? Math.max(a, b) : a + (b - a) * (y * 200 - k); };   // straight from step to step, otherwise a slanted edge looks like a saw
 }
 /* keeps the side where keep(|x|, y, z) > 0 and cuts triangles exactly along the border, so the edge is clean */
 function cut(name, keep) {
@@ -150,7 +171,7 @@ const abs = border(/^rectus abdominis$/), fascia = border(/thoracolumbar fascia/
 cut(/external oblique|internal oblique|transversus abdominis/, (x, y, z) => z < 0 ? 1 : x - abs(y) + .008);            // their tendon sheet lies over the six-pack
 cut(/abdominal part of pectoralis/, (x, y) => Math.max(y - 1.24, x - abs(y) + .008));                                  // would hang over the ribs now
 cut(/latissimus/, (x, y) => y < 1.168 ? x - Math.min(fascia(y), erector(y)) + .003 : x - trapezius(y) + .006);         // its tendon sheet lies over the lower back; its top edge pokes through the trapezius
-cut(/thoracolumbar fascia/, () => -1);
+cut(/thoracolumbar fascia|serratus posterior inferior/, () => -1);                                                      // both lie over the lower back under the lats
 
 /* ---------- 3. which triangles can be seen from outside ---------- */
 /* draws everything from 48 sides, every triangle in its own colour. Deep muscles and bones stand back 5 mm, so they don't win against the muscle above them */
@@ -195,7 +216,7 @@ const seen = await visible(), corners = [], left = [], middle = [], unnamed = ne
 /* in the source bone is pale and muscle red with tendon in between; how bright it is, is the shade. The brightest of each is taken as full light */
 const reds = [[], []]; for (const m of meshes) for (let i = 0; i < m.C.length; i += 20) reds[(m.C[i] - m.C[i + 1]) / m.C[i] > .6 ? 1 : 0].push(m.C[i]);
 const brightest = reds.map(l => quantile(l, .97));
-let first = 0;
+let first = 0; const behind = {};
 for (const m of meshes) {
   const count = m.I.length / 3, start = first; first += count;
   const mirror = m.side == 'right';                                          // the right half is not needed, except one hand muscle that the source only has there
@@ -206,6 +227,10 @@ for (const m of meshes) {
   for (let i = 0; i < count; i++) if (seen[start + i] == '1') for (let j = 0; j < 3; j++) used[m.I[i * 3 + j]] = 1;
   for (let i = 0; i < m.I.length; i += 3) if (used[m.I[i]] || used[m.I[i + 1]] || used[m.I[i + 2]]) faces.push(m.I[i], m.I[i + 1], m.I[i + 2]);
   if (faces.length < 30) continue;
+  if (!bone) for (let i = 0; i < count; i++) if (seen[start + i] == '1') {
+    const [a, b, c] = [0, 1, 2].map(k => [0, 1, 2].map(j => m.P[m.I[i * 3 + k] * 3 + j] / 100)), u = b.map((v, j) => v - a[j]), w = c.map((v, j) => v - a[j]), l = behind[name || '(no name)'] ??= {};
+    l[m.key] = (l[m.key] || 0) + Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2;
+  }
   const fine = bone || /^(jaw|face|hand|foot)/i.test(name), places = Float32Array.from(m.P);      // bones, face, hands and feet have many small triangles: fewer stay
   const [simple] = Simplifier.simplify(Uint32Array.from(faces), places, 3, Math.floor(faces.length * (fine ? .16 : .3) / 3) * 3, (fine ? 16 : 7) / Simplifier.getScale(places, 3), []);
   /* muscles that lay under a sheet are shaded too dark in the source */
@@ -239,4 +264,5 @@ for (const [x, y, z, nx, ny, nz, part, muscle, shade] of corners) {
   out.writeInt8(nx, o + 8); out.writeInt8(ny, o + 9); out.writeInt8(nz, o + 10); out.writeUInt8(shade, o + 11); o += 12;
 }
 for (const i of [...left, ...middle]) { out.writeUInt16LE(i, o); o += 2; }
+for (const name of ['(no name)', ...parts.map(p => p[0])]) if (behind[name]) console.log(name.padEnd(32), Object.entries(behind[name]).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', '));
 fs.writeFileSync(target, out); console.log(target, corners.length, 'corners,', (left.length + middle.length) / 3, 'triangles,', out.length >> 10, 'KB');

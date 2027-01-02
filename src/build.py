@@ -24,7 +24,7 @@ c+="""@font-face{font-family:Manrope;src:url(manrope.woff2) format('woff2');font
 """
 (O/'app.css').write_text(c)
 for f in('store.js','config.js'):shutil.copy(H/f,O/f)
-for f in('exercises.json','body.js','body.v1.bin'):shutil.copy(A/f,O)
+for f in('exercises.json','body.js','body.v2.bin'):shutil.copy(A/f,O)
 shutil.copy(H/'manrope.woff2',O)
 for f in('icon.webp','white.webp','red.webp','icon-180.png'):shutil.copy(A/'logo'/f,O/'logo'/f)
 for f in('icon-192.png','icon-512.png'):shutil.copy(H/f,O/'logo'/f)

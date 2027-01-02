@@ -10,7 +10,7 @@ A gym log that works without internet and syncs between devices.
 
 ## Credits
 
-The 3D body (`app/body.v1.bin`, and its copy in `docs/`) is made from a free model:
+The 3D body (`app/body.v2.bin`, and its copy in `docs/`) is made from a free model:
 
 > Écorché (github.com/Charleeh/ecorche), CC BY-SA 4.0. Based on BodyParts3D, © The Database Center for Life Science, CC BY 4.0, and Z-Anatomy by Gauthier Kervyn, CC BY-SA 4.0.
 
